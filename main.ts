@@ -210,15 +210,18 @@ await runBars({
         safeguardStage = 1;
         safeguardSymbol = best;
         const pos = state.positions.get(best)!;
-        const qty = pos.qty / 16n;
+        const qty = pos.qty / 16n; // sell one sixteenth: visible, not decisive
         if (qty > 0n) {
           return [{ side: 'sell', symbol: best, qty, max_slippage_bps: MAX_SLIPPAGE_BPS }];
         }
       }
     }
+    // Buy the safeguard slice back a few bars later, capped so the
+    // round trip stays small next to the basket it is protecting.
     if (safeguardStage === 1 && state.seq >= 61) {
       safeguardStage = 2;
-      const usd = Math.min(90, Number(state.cash) / 1e6 * 0.9);
+      const buybackCapUsd = 90;
+      const usd = Math.min(buybackCapUsd, Number(state.cash) / 1e6 * 0.9);
       if (usd >= 10) {
         return [{ side: 'buy', symbol: safeguardSymbol,
                   notional_quote_units: BigInt(Math.round(usd * 1e6)),
